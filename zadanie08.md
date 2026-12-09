@@ -128,3 +128,11 @@ ______________________________________________________________________
 
 
 
+    FRONTEND_IMAGE: ghcr.io/drakoanastasiya-ops/breach-checker-frontend:0d0089f20ad076b9404882b11767662afab7c512
+curl: (22) The requested URL returned error: 502
+Error: Process completed with exit code 22.
+
+This job was skipped
+
+https://github.com/drakoanastasiya-ops/breach-checker/actions/runs/48402001564
+
