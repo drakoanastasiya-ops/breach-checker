@@ -71,3 +71,99 @@ PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab>
 
 Test dymny sprawdza log usługi log, aby upewnić się, że backend faktycznie wysłał informację o próbie i że usługa log odebrała oraz zapisała ją poprawnie. Sam endpoint /check mógłby zwrócić odpowiedź użytkownikowi nawet wtedy, gdy wysyłka do usługi log zawiedzie.
 Weryfikacja: Wszystkie trzy elementy wymagane w tym punkcie zadania są wpisane w zadanie09.md
+
+
+https://github.com/drakoanastasiya-ops/breach-checker/actions/runs/49917941581
+
+
+
+
+
+Dlaczego tylko etykieta found, a nie hash_prefix: Etykieta hash_prefix mogłaby ułatwiać korelację zapytań i zawężanie przestrzeni prefiksów skrótów (kwestia prywatności/bezpieczeństwa), a ponadto w Prometheusie każda unikalna kombinacja etykiet tworzy osobny szereg czasowy — prefiks skrótu miałby bardzo dużą kardynalność i szybko napompowałby bazę metryk.
+
+Co się dzieje z licznikiem po docker compose up -d --build log: Licznik zeruje się (wraca do 0), ponieważ prometheus-client trzyma wartości licznika w pamięci procesu Pythona wewnątrz kontenera, a przebudowanie/odtworzenie kontenera tworzy nowy proces bez poprzedniego stanu w pamięci.
+
+Dlaczego test dymny sprawdza log usługi log: Pozwala upewnić się, że backend faktycznie wysłał żądanie do usługi log i że usługa log odebrała oraz poprawnie zapisała metadane próby, nawet jeśli sam endpoint /check odpowiedziałby poprawnie mimo błędu wysyłki do logów.
+
+Cache w Redisie: Backend odpowiadał false, ponieważ wcześniejsze sprawdzenie zapisało w Redisie wynik negatywny ("0") z czasem życia CACHE_TTL (300 s), a aplikacja nie unieważniała wpisu przy dodaniu rekordu do bazy. Można to naprawić m.in. przez usunięcie/zaktualizowanie klucza w Redisie przy zapisie do bazy (inwalidacja cache) lub skrócenie TTL / cache'owanie tylko trafień bądź stosowanie krótkiego TTL dla wyników negatywnych. Gdyby w find_cached zabrakło except redis.RedisError:, zatrzymanie Redisa spowodowałoby zgłoszenie wyjątku przez cache.get(h) / cache.set(...) i błąd 500 na żądaniu /check zamiast fallbacku do bazy danych.
+
+
+
+
+
+
+
+
+
+
+
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/check" `
+>>   -ContentType "application/json" `
+>>   -Body '{"hash":"bc45408273d7e1914b741c3407b0b559764f7876"}'
+
+found
+-----
+False
+
+
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker compose exec db psql -U breach -d breachdb -c "INSERT INTO leaked_hashes VALUES ('bc45408273d7e1914b741c3407b0b559764f7876');"
+INSERT 0 1
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/check" `
+>>   -ContentType "application/json" `
+>>   -Body '{"hash":"bc45408273d7e1914b741c3407b0b559764f7876"}'
+
+found
+-----
+False
+
+
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker compose exec redis redis-cli TTL bc45408273d7e1914b741c3407b0b559764f7876
+(integer) 241
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker compose exec redis redis-cli DEL bc45408273d7e1914b741c3407b0b559764f7876
+(integer) 1
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/check" `
+>>   -ContentType "application/json" `
+>>   -Body '{"hash":"bc45408273d7e1914b741c3407b0b559764f7876"}'
+
+found
+-----
+ True
+
+
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker compose stop redis
+[+] stop 1/1
+ ✔ Container metody_wirt_lab-redis-1 Stopped                                    0.3s
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/check" `
+>>   -ContentType "application/json" `
+>>   -Body '{"hash":"bc45408273d7e1914b741c3407b0b559764f7876"}'
+
+found
+-----
+ True
+
+
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker compose logs --tail=20 backend
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:19:35] "GET /health HTTP/1.1" 200 -
+backend-1  | check: hash=bc454... cache=hit
+backend-1  | 172.19.0.6 - - [16/Dec/2026 22:19:38] "POST /check HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:19:40] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:19:45] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:19:50] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:19:56] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:20:01] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:20:06] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:20:11] "GET /health HTTP/1.1" 200 -
+backend-1  | check: hash=bc454... cache=miss
+backend-1  | 172.19.0.6 - - [16/Dec/2026 22:20:11] "POST /check HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:20:16] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:20:21] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:20:26] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:20:31] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:20:36] "GET /health HTTP/1.1" 200 -
+backend-1  | check: hash=bc454... cache=niedostępny
+backend-1  | 172.19.0.6 - - [16/Dec/2026 22:20:38] "POST /check HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:20:41] "GET /health HTTP/1.1" 200 -
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker compose start redis
+[+] start 1/1
+ ✔ Container metody_wirt_lab-redis-1 Started                                    0.2s
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> 
