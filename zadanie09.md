@@ -44,3 +44,30 @@ log_attempts_total{found="false"} 1.0
 log_attempts_created{found="true"} 1.7974575773918602e+09
 log_attempts_created{found="false"} 1.7974575896236086e+09
 PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Test dymny sprawdza log usługi log, aby upewnić się, że backend faktycznie wysłał informację o próbie i że usługa log odebrała oraz zapisała ją poprawnie. Sam endpoint /check mógłby zwrócić odpowiedź użytkownikowi nawet wtedy, gdy wysyłka do usługi log zawiedzie.
+Weryfikacja: Wszystkie trzy elementy wymagane w tym punkcie zadania są wpisane w zadanie09.md

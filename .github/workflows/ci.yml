@@ -21,7 +21,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Uruchom backend (konfiguracja dev), bazę, cache i usługę log
         run: docker compose up -d --build --wait backend log redis
-
       - name: Testy
         run: docker compose exec -T backend pytest -v
       - name: Logi przy błędzie
@@ -54,7 +53,6 @@ jobs:
       - name: Publikacja obrazu backendu (tag commita)
         run: docker push "$IMAGE:$GITHUB_SHA"
 
-
   build-frontend:
     needs: test
     runs-on: ubuntu-24.04
@@ -72,63 +70,7 @@ jobs:
       - name: Publikacja obrazu frontendu
         run: docker push "$FRONTEND_IMAGE:$GITHUB_SHA"
 
-  verify:
-    needs: [build-and-push, build-frontend]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      packages: read
-    env:
-      # Bez docker-compose.override.yml (konfiguracja produkcyjna) + obrazy z rejestru
-      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Nazwy obrazów z tego commita
-        run: |
-          echo "BACKEND_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-backend:$GITHUB_SHA" >> "$GITHUB_ENV"
-          echo "FRONTEND_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-frontend:$GITHUB_SHA" >> "$GITHUB_ENV"
-      - name: Logowanie do GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Pobranie obrazów z rejestru
-        run: docker compose pull backend frontend
-      - name: Uruchomienie całego projektu
-        run: docker compose up -d --wait
-      - name: Test dymny - strona główna i zapytania przez frontend
-        run: |
-          curl --fail -sS http://localhost:8080/ > /dev/null
-          curl --fail -sS http://localhost:8080/api/health
-          curl --fail -sS -X POST -H "Content-Type: application/json" \
-            -d '{"hash":"7c4a8d09ca3762af61e59520943dc26494f8941b"}' \
-            http://localhost:8080/api/check | grep '"found":true'
-      - name: Logi przy błędzie
-        if: failure()
-        run: docker compose logs
-
-  promote:
-    needs: verify
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Nazwy obrazów (tylko małe litery)
-        run: |
-          echo "BACKEND_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-backend" >> "$GITHUB_ENV"
-          echo "FRONTEND_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-frontend" >> "$GITHUB_ENV"
-      - name: Logowanie do GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Pobranie zweryfikowanych obrazów po skrócie commita
-        run: |
-          docker pull "$BACKEND_REPO:$GITHUB_SHA"
-          docker pull "$FRONTEND_REPO:$GITHUB_SHA"
-      - name: Nadanie tagu latest i publikacja
-        run: |
-          docker tag "$BACKEND_REPO:$GITHUB_SHA" "$BACKEND_REPO:latest"
-          docker tag "$FRONTEND_REPO:$GITHUB_SHA" "$FRONTEND_REPO:latest"
-          docker push "$BACKEND_REPO:latest"
-          docker push "$FRONTEND_REPO:latest"
-
-build-log:
+  build-log:
     needs: test
     runs-on: ubuntu-24.04
     permissions:
@@ -181,30 +123,30 @@ build-log:
         if: failure()
         run: docker compose logs
 
-    promote:
-      needs: verify
-      runs-on: ubuntu-24.04
-      permissions:
-        contents: read
-        packages: write
-      steps:
-        - name: Nazwy obrazów (tylko małe litery)
-          run: |
-            echo "BACKEND_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-backend" >> "$GITHUB_ENV"
-            echo "FRONTEND_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-frontend" >> "$GITHUB_ENV"
-            echo "LOG_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-log" >> "$GITHUB_ENV"
-        - name: Logowanie do GHCR
-          run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-        - name: Pobranie zweryfikowanych obrazów po skrócie commita
-          run: |
-            docker pull "$BACKEND_REPO:$GITHUB_SHA"
-            docker pull "$FRONTEND_REPO:$GITHUB_SHA"
-            docker pull "$LOG_REPO:$GITHUB_SHA"
-        - name: Nadanie tagu latest i publikacja
-          run: |
-            docker tag "$BACKEND_REPO:$GITHUB_SHA" "$BACKEND_REPO:latest"
-            docker tag "$FRONTEND_REPO:$GITHUB_SHA" "$FRONTEND_REPO:latest"
-            docker tag "$LOG_REPO:$GITHUB_SHA" "$LOG_REPO:latest"
-            docker push "$BACKEND_REPO:latest"
-            docker push "$FRONTEND_REPO:latest"
-            docker push "$LOG_REPO:latest"
+  promote:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Nazwy obrazów (tylko małe litery)
+        run: |
+          echo "BACKEND_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-backend" >> "$GITHUB_ENV"
+          echo "FRONTEND_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-frontend" >> "$GITHUB_ENV"
+          echo "LOG_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-log" >> "$GITHUB_ENV"
+      - name: Logowanie do GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Pobranie zweryfikowanych obrazów po skrócie commita
+        run: |
+          docker pull "$BACKEND_REPO:$GITHUB_SHA"
+          docker pull "$FRONTEND_REPO:$GITHUB_SHA"
+          docker pull "$LOG_REPO:$GITHUB_SHA"
+      - name: Nadanie tagu latest i publikacja
+        run: |
+          docker tag "$BACKEND_REPO:$GITHUB_SHA" "$BACKEND_REPO:latest"
+          docker tag "$FRONTEND_REPO:$GITHUB_SHA" "$FRONTEND_REPO:latest"
+          docker tag "$LOG_REPO:$GITHUB_SHA" "$LOG_REPO:latest"
+          docker push "$BACKEND_REPO:latest"
+          docker push "$FRONTEND_REPO:latest"
+          docker push "$LOG_REPO:latest"
