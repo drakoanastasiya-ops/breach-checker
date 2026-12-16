@@ -76,14 +76,13 @@ PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab>
 
 PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker push ghcr.io/drakoanastasiya-ops/breach-checker-backend:latest
 The push refers to repository [ghcr.io/drakoanastasiya-ops/breach-checker-backend]
-e3e428093f5e: Layer already exists 
-40748add9f4f: Layer already exists 
-286d8c291daa: Layer already exists 
 30cf67d7101c: Layer already exists 
-5cd8761c3c15: Layer already exists 
-0c56604579ca: Layer already exists 
-26e48befa3a3: Layer already exists 
-13a504cea9b8: Layer already exists 
-35023c8e1f67: Layer already exists 
-latest: digest: sha256:ae6f1738d9f509da25db869209121990c13eb6fd035843a19eb58aba60a5c88c size: 2199
-PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> 
+e3e428093f5e: Layer already exists 
+286d8c291daa: Layer already exists 
+40748add9f4f: Layer already exists 
+a96fc6a86c1c: Layer already exists 
+2d765919e1a7: Layer already exists 
+39e7bfb1ff85: Layer already exists 
+c30e9f18f8f2: Layer already exists 
+32eb86b9c386: Layer already exists 
+error from registry: unauthenticated: User cannot be authenticated with the token provided.
