@@ -167,3 +167,40 @@ PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker compose s
 [+] start 1/1
  ✔ Container metody_wirt_lab-redis-1 Started                                    0.2s
 PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> 
+
+
+
+
+
+
+[+] up 3/3
+ ✔ Image metody_wirt_lab-backend       Built                                    1.2s
+ ✔ Container metody_wirt_lab-backend-1 Running                                  0.0s
+ ✔ Container metody_wirt_lab-db-1      Healthy                                  0.5s
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/check" `
+>>   -ContentType "application/json" `
+>>   -Body '{"hash":"bc45408273d7e1914b741c3407b0b559764f7876"}'
+
+found
+-----
+ True
+
+
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker compose exec redis redis-cli KEYS '*'
+1) "9e63848c7a10a9534f46271466e26b363c35e6904a3dede1986198a72e5cdde7"
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/check" `
+>>   -ContentType "application/json" `
+>>   -Body '{"hash":"bc45408273d7e1914b741c3407b0b559764f7876"}'
+
+found
+-----
+ True
+
+
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> docker compose logs --tail=5 backend
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:32:40] "GET /health HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:32:45] "GET /health HTTP/1.1" 200 -
+backend-1  | check: hash=bc454... cache=hit
+backend-1  | 172.19.0.6 - - [16/Dec/2026 22:32:46] "POST /check HTTP/1.1" 200 -
+backend-1  | 127.0.0.1 - - [16/Dec/2026 22:32:50] "GET /health HTTP/1.1" 200 -
+PS C:\Users\ad800\OneDrive\Documents\wirtualiz\Metody_wirt_lab> 

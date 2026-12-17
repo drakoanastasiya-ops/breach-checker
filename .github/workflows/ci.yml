@@ -13,6 +13,7 @@ env:
   POSTGRES_DB: breachdb
   POSTGRES_USER: breach
   POSTGRES_PASSWORD: haslo-tylko-dla-ci
+  CACHE_HMAC_KEY: klucz-testowy-tylko-dla-ci
 
 jobs:
   test:

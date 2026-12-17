@@ -1,5 +1,7 @@
 import os
 import re
+import hashlib
+import hmac
 
 import psycopg2
 import redis
@@ -13,6 +15,10 @@ cache = redis.Redis(host=os.environ["REDIS_HOST"], decode_responses=True,
                     socket_timeout=1, socket_connect_timeout=1)
 CACHE_TTL = 300
 LOG_URL = os.environ["LOG_URL"]
+CACHE_HMAC_KEY = os.environ["CACHE_HMAC_KEY"].encode("utf-8")
+
+def cache_key(h: str) -> str:
+    return hmac.new(CACHE_HMAC_KEY, h.encode("utf-8"), hashlib.sha256).hexdigest()
 
 def connect():
     # Dane połączenia przychodzą ze zmiennych środowiskowych ustawionych w docker-compose.yml
@@ -43,11 +49,12 @@ def find_in_db(h):
 def find_cached(h):
     # Brak Redisa nie może zatrzymać sprawdzania - wtedy pytamy bazę
     try:
-        value = cache.get(h)
+        key = cache_key(h)
+        value = cache.get(key)
         if value is not None:
             return value == "1", "hit"
         found = find_in_db(h)
-        cache.set(h, "1" if found else "0", ex=CACHE_TTL)
+        cache.set(key, "1" if found else "0", ex=CACHE_TTL)
         return found, "miss"
     except redis.RedisError:
         return find_in_db(h), "niedostępny"
